@@ -24,7 +24,7 @@ import argparse
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 from pathlib import Path
@@ -68,13 +68,29 @@ def run(
         else [*command[:5], f"... +{len(command) - 5} more"]
     )
     print(f"$ {' '.join(shown)}", flush=True)
-    return subprocess.run(command, cwd=ROOT, text=True, check=True, env=env, stdout=stdout)
+    # Commands are argument lists built here, never a shell string; RUSTC and PATH belong
+    # to the developer running the script. The same holds for the calls below.
+    return subprocess.run(  # nosec B603
+        # nosemgrep
+        command,
+        cwd=ROOT,
+        text=True,
+        check=True,
+        env=env,
+        stdout=stdout,
+    )
 
 
 def rustc_llvm_version() -> str:
     """The LLVM major version rustc emits profiles for, for example `22`."""
     probe = [os.environ.get("RUSTC", "rustc"), "-vV"]
-    out = subprocess.run(probe, capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(  # nosec B603
+        # nosemgrep
+        probe,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
     match = re.search(r"^LLVM version:\s*(\d+)", out, re.MULTILINE)
     if match is None:
         raise SystemExit("could not read rustc's LLVM version from `rustc -vV`.")
@@ -95,7 +111,7 @@ def find_llvm_profdata(major: str) -> str:
     ]
     rustup = shutil.which("rustup")
     if rustup is not None:
-        sysroot = subprocess.run(
+        sysroot = subprocess.run(  # nosec B603
             [rustup, "run", "stable", "rustc", "--print", "sysroot"],
             capture_output=True,
             text=True,
@@ -110,8 +126,12 @@ def find_llvm_profdata(major: str) -> str:
     for candidate in candidates:
         if not candidate.exists():
             continue
-        version = subprocess.run(
-            [str(candidate), "--version"], capture_output=True, text=True, check=False
+        version = subprocess.run(  # nosec B603
+            # nosemgrep
+            [str(candidate), "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if version.returncode == 0 and f"version {major}" in version.stdout:
             return str(candidate)

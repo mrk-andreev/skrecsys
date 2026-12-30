@@ -57,7 +57,8 @@ class VectorIndexMixin(RecommenderMixin):
         # Provided by ``BaseRecommender``; declared for ``IncrementalRecommenderMixin``,
         # which extends this mixin. Like ``fit`` on ``RecommenderMixin``, a declaration
         # here sits after the estimator's own class in its MRO, so it shadows nothing.
-        def _build_threads(self) -> int: ...
+        def _build_threads(self) -> int:
+            raise NotImplementedError
 
     def _index_space(self) -> VectorSpace | None:
         """The space this model's score is an inner product in, or ``None``."""
@@ -75,6 +76,7 @@ class VectorIndexMixin(RecommenderMixin):
         which an inner-product graph is more sensitive to than the ranking is. So it is
         added back to the scores after the search instead of being indexed.
         """
+        del user_indices
         return None
 
     def _fit_index(self) -> None:

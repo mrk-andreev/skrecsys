@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 import platform
-import subprocess
+import subprocess  # nosec B404
 import time
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -214,19 +214,21 @@ def evaluate(
     rank_repeat: int,
     budget: float = float("inf"),
     max_eval_users: int | None = None,
-    warmup: Warmup = WARMUP,
+    warmup: Warmup | None = None,
 ) -> Evaluation:
     """Fit ``estimator`` on the training split and recommend for held-out users.
 
     ``repeat`` and ``rank_repeat`` cap the samples of each operation and ``budget``
     caps the seconds they may spend, so a cheap operation is described by many samples
     and an expensive one stops early. Each operation is run ``warmup`` times first
-    without being timed, so no sample carries the cold start of the one before it.
+    without being timed (default ``WARMUP``), so no sample carries the cold start of the
+    one before it.
 
     ``max_eval_users`` scores a fixed random sample of the held-out users instead of
     all of them. Every quality metric averages over users, so the sample estimates the
     same quantity; the timing columns then describe that batch and not the full one.
     """
+    warmup = WARMUP if warmup is None else warmup
     train, test = dataset.train_indices, dataset.test_indices
     X_train, y_train = dataset.data[train], dataset.target[train]
     X_test, y_test = dataset.data[test], dataset.target[test]
@@ -327,7 +329,7 @@ def build_rows(
     rank_repeat: int,
     budget: float = float("inf"),
     max_eval_users: int | None = None,
-    warmup: Warmup = WARMUP,
+    warmup: Warmup | None = None,
     score_row: Callable[[Evaluation, int], dict[str, str]] | None = None,
     sort_by: str | None = None,
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -408,7 +410,7 @@ def cpu_model() -> str:
     system = platform.system()
     if system == "Darwin":
         try:
-            out = subprocess.run(
+            out = subprocess.run(  # nosec B603
                 ["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"],
                 capture_output=True,
                 text=True,

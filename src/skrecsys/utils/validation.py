@@ -454,7 +454,7 @@ def check_ids(ids: ArrayLike, *, name: str = "X") -> NDArray[np.generic]:
     # ``check_array`` would return the same array, but only after probing it for every
     # dataframe library it knows, which was most of a one-user ``recommend``.
     if (
-        type(ids) is np.ndarray
+        type(ids) is np.ndarray  # pylint: disable=unidiomatic-typecheck  # not a subclass
         and ids.ndim == 1
         and ids.size
         and ids.dtype.kind in _PASSTHROUGH_KINDS
@@ -555,7 +555,7 @@ def lookup_ids(
         positions = np.searchsorted(fitted_ids, ids)
     except TypeError as exc:
         raise ValueError(f"Unknown {name} identifiers: incompatible types.") from exc
-    if not len(fitted_ids):
+    if len(fitted_ids) == 0:
         return np.zeros(len(ids), dtype=np.intp), np.zeros(len(ids), dtype=bool)
     positions = np.minimum(positions, len(fitted_ids) - 1)
     known = np.asarray(fitted_ids[positions] == ids, dtype=bool)

@@ -450,7 +450,7 @@ class Cascade(RecommenderMixin, BaseEstimator):
         X_features = X_arr[:, :_N_TIMED_COLUMNS] if self.time else X_ids
         y_arr = None if y is None else weights
         train, held = self._split_rows(X_arr, y_arr, users, times)
-        if not len(train) or not len(held):
+        if len(train) == 0 or len(held) == 0:
             raise InsufficientDataError(
                 f"split left {len(train)} interactions to fit on and {len(held)} to hold "
                 "out; the ranker needs both."
@@ -465,7 +465,7 @@ class Cascade(RecommenderMixin, BaseEstimator):
         queries = np.unique(users[relevant])
         if not self._serves_unknown_users:
             queries = np.intersect1d(queries, users[train])
-        if not len(queries):
+        if len(queries) == 0:
             raise InsufficientDataError(
                 "No held-out interaction belongs to a user with training rows."
             )
@@ -482,7 +482,7 @@ class Cascade(RecommenderMixin, BaseEstimator):
         pairs, scores, labels, groups, pair_context = _groups_with_a_positive(
             pairs, scores, labels, groups, pair_context
         )
-        if not len(groups):
+        if len(groups) == 0:
             raise InsufficientDataError(
                 "No held-out interaction was among the generated candidates, so the ranker "
                 "has nothing to learn from; increase n_retrieved."

@@ -1,3 +1,17 @@
 # Docstring style (pydocstyle, D-codes) is not enforced; ruff owns lint.
 pydocstyle:
   run: false
+
+pycodestyle:
+  disable:
+    # `def f(self) -> int: ...` on one line is how `ruff format` writes a stub.
+    - E704
+
+pylint:
+  disable:
+    # The benchmark scripts put their directory on sys.path before importing their siblings.
+    - wrong-import-position
+  options:
+    # Keep in step with [tool.ruff.lint.pylint] max-args in pyproject.toml.
+    max-args: 20
+    max-positional-arguments: 20

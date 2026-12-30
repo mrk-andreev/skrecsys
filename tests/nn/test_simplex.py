@@ -46,7 +46,7 @@ def _fitted_module(estimator, X):
 
 def _softmax(scores, mask):
     scores = np.where(mask, scores, -np.inf)
-    shifted = np.exp(scores - scores.max(axis=1, keepdims=True))
+    shifted = np.exp(scores - np.max(scores, axis=1, keepdims=True))
     shifted = np.where(mask, shifted, 0.0)
     total = shifted.sum(axis=1, keepdims=True)
     return np.divide(shifted, total, out=np.zeros_like(shifted), where=total > 0)

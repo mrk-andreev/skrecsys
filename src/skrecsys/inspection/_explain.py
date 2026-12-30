@@ -496,7 +496,7 @@ def _ranker_decision(
     if step is None:
         return None
     row = np.flatnonzero(step.items == item)
-    if not len(row):
+    if len(row) == 0:
         return None
     ranked = step.ranked().tolist()
     contributions = None
@@ -543,6 +543,7 @@ def _leaf_reasons(
         if attribute is None:
             continue
         try:
+            # pylint: disable-next=not-callable  # inferred from an unrelated class
             found = attribute(_ids(query_trace.query), _ids(item), n_reasons)
         except (ValueError, TypeError):  # the leaf does not know the user or the item
             continue

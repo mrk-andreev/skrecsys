@@ -180,7 +180,7 @@ class _HSTUModule(TorchRecommenderModule):
         with torch.no_grad():
             self.item_embedding.weight[PAD].zero_()
         seeded_normal_(self.position_embedding, generator, std)
-        for block in cast("Iterable[_HSTUBlock]", self.blocks):
+        for block in cast(Iterable[_HSTUBlock], self.blocks):
             block.reset_parameters(generator)
 
     def encode(self, sequences: torch.Tensor) -> torch.Tensor:
@@ -196,7 +196,7 @@ class _HSTUModule(TorchRecommenderModule):
         x = x + self.position_embedding[: sequences.size(1)].unsqueeze(0)
         x = seeded_dropout(x, self.dropout, self.generator, training=self.training)
         x = x * valid
-        for block in cast("Iterable[_HSTUBlock]", self.blocks):
+        for block in cast(Iterable[_HSTUBlock], self.blocks):
             x = block(x, self.causal_mask, self.generator) * valid
         return self.normalize(x)
 

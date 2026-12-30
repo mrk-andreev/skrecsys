@@ -93,7 +93,7 @@ def measure(
     quality: list[Cells] = []
     for segment in SEGMENTS:
         rows = np.flatnonzero(masks[segment])
-        if not len(rows):
+        if len(rows) == 0:
             continue
         scored = leaderboard.score_lists(
             [y_true[row] for row in rows], y_pred[rows], k, catalog, popularity

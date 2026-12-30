@@ -326,7 +326,7 @@ def pack_codes(codes: NDArray[np.uint8], bits: int) -> NDArray[np.uint8]:
     # column `s` of the reshaped block is the code that sits `s * bits` up in its byte.
     padded = np.zeros((n_rows, width * per_byte), dtype=np.uint8)
     padded[:, :dim] = codes
-    blocks = padded.reshape(n_rows, width, per_byte)
+    blocks = padded.reshape((n_rows, width, per_byte))
     shifts = (np.arange(per_byte, dtype=np.uint8) * bits).astype(np.uint8)
     return np.ascontiguousarray(
         np.bitwise_or.reduce(blocks << shifts, axis=2).astype(np.uint8).ravel()

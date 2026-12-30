@@ -32,7 +32,7 @@ def test_check_bool():
 def test_check_int_accepts(value):
     result = check_int(value, "k", min_value=1)
     assert result == value
-    assert type(result) is int
+    assert type(result) is int  # pylint: disable=unidiomatic-typecheck
 
 
 @pytest.mark.parametrize("value", [0, -1, 1.0, 2.5, "3", None, True, False])
@@ -54,7 +54,7 @@ def test_check_int_bounds_and_none():
 def test_check_real_accepts(value):
     result = check_real(value, "x", min_value=0, max_value=1)
     assert result == float(value)
-    assert type(result) is float
+    assert type(result) is float  # pylint: disable=unidiomatic-typecheck
 
 
 @pytest.mark.parametrize("value", [-0.1, 1.5, np.nan, np.inf, "0.5", None, True])

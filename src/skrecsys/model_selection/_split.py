@@ -86,6 +86,7 @@ class WarmStartKFold(BaseCrossValidator):
         y: ArrayLike | None = None,
         groups: ArrayLike | None = None,
     ) -> Iterator[NDArray[np.intp]]:
+        del y, groups
         if X is None:
             raise ValueError("WarmStartKFold.split requires X.")
         users, items, _ = check_interactions(X)
@@ -118,6 +119,7 @@ class WarmStartKFold(BaseCrossValidator):
         groups: ArrayLike | None = None,
     ) -> int:
         """Return the number of splitting iterations."""
+        del X, y, groups
         return self.n_splits
 
 
@@ -179,6 +181,7 @@ class ColdStartSplit(BaseCrossValidator):
         y: ArrayLike | None = None,
         groups: ArrayLike | None = None,
     ) -> Iterator[NDArray[np.intp]]:
+        del y, groups
         if X is None:
             raise ValueError("ColdStartSplit.split requires X.")
         users, _, _ = check_interactions(X)
@@ -206,6 +209,7 @@ class ColdStartSplit(BaseCrossValidator):
         groups: ArrayLike | None = None,
     ) -> int:
         """Return the number of splitting iterations, which is always one."""
+        del X, y, groups
         return 1
 
 
@@ -262,6 +266,7 @@ class LatestInteractionsSplit(BaseCrossValidator):
         y: ArrayLike | None = None,
         groups: ArrayLike | None = None,
     ) -> Iterator[NDArray[np.intp]]:
+        del y, groups
         if X is None:
             raise ValueError("LatestInteractionsSplit.split requires X.")
         users, _, _ = check_interactions(X)
@@ -287,4 +292,5 @@ class LatestInteractionsSplit(BaseCrossValidator):
         groups: ArrayLike | None = None,
     ) -> int:
         """Return the number of splitting iterations, which is always one."""
+        del X, y, groups
         return 1

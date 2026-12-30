@@ -78,7 +78,7 @@ def measure_model(
     repeat: int,
     rank_repeat: int,
     budget: float,
-    warmup: Warmup = WARMUP,
+    warmup: Warmup | None = None,
 ) -> tuple[Measurement, list[tuple[IndexEntry, int, Measurement]]]:
     """One model, ranked exactly and then at every dial value of every index.
 
@@ -93,6 +93,7 @@ def measure_model(
     is a different proposition from one that adds a twentieth, and one number hides
     which.
     """
+    warmup = WARMUP if warmup is None else warmup
     bare = _exact_clone(estimator)
 
     def fit_once() -> BaseRecommender:
