@@ -5,7 +5,7 @@
 | --- | --- |
 | `skrecsys` | `RecommenderMixin`, `is_recommender`, `supports_partial_fit` |
 | `skrecsys.base` | `ConditionMixin`, `FeaturesMixin`, `RankerMixin`, `Not`, `AllOf`, `AnyOf`, `is_condition`, `is_features`, `is_ranker`, `serves_unknown_users` |
-| `skrecsys.compose` | `Switch`, `Cascade`, `KnownUser`, `MinInteractions`, `QueryIn`, `Not`, `AllOf`, `AnyOf`, `JoinStaticFeatures`, `JoinDynamicFeatures`, `GeneratorScores`, `InteractionCounts`, `RecommenderScores`, `SegmentPopularity`, `ProfileAffinity`, `ConcatFeatures`, `PointwiseRanker`, `GroupRanker`, `BlendRanker`, `AugmentedRanker`, `ReciprocalRankFusion`, `ReciprocalRankRanker`, `Backfill`, `ReservedSlots`, `ItemListRecommender` |
+| `skrecsys.compose` | `Switch`, `Cascade`, `KnownUser`, `MinInteractions`, `QueryIn`, `Not`, `AllOf`, `AnyOf`, `JoinStaticFeatures`, `JoinDynamicFeatures`, `GeneratorScores`, `InteractionCounts`, `RecommenderScores`, `SegmentPopularity`, `ProfileAffinity`, `TopicAffinity`, `ConcatFeatures`, `PointwiseRanker`, `GroupRanker`, `BlendRanker`, `AugmentedRanker`, `ReciprocalRankFusion`, `ReciprocalRankRanker`, `Backfill`, `ReservedSlots`, `ItemListRecommender` |
 | `skrecsys.exceptions` | `InsufficientDataError` |
 | `skrecsys.typing` | Protocols for estimators and composite components (`Recommender`, `FittedRecommender`, `Ranker`, `Features`, `Condition`, ...), `RandomStateLike`, `RankingMetric`, `clone_as`, and the `override`/`TypeIs` backports |
 | `skrecsys.integrations.catboost` | `CatBoostRanker`; third-party integration, requires `skrecsys[catboost]` |

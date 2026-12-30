@@ -34,6 +34,7 @@ from skrecsys.compose import (
     RecommenderScores,
     SegmentPopularity,
     Switch,
+    TopicAffinity,
 )
 from skrecsys.model_selection import ColdStartSplit
 from skrecsys.recommendation import EASE, BM25Recommender, MostPopularRecommender
@@ -93,6 +94,7 @@ def switch_bm25_catboost(
     n_retrieved: int = 100,
     iterations: int = 300,
     cold_users: float = 0.2,
+    n_topics: int | None = None,
     random_state: int = 0,
 ) -> Switch:
     """The same switch with a CatBoost ranker behind each branch.
@@ -104,12 +106,15 @@ def switch_bm25_catboost(
     thing known about a user with no history. That ranker is fitted on users held out
     whole by :class:`ColdStartSplit`, so it learns from candidates exactly as a cold user
     is served them.
+
+    ``n_topics`` adds :class:`TopicAffinity` with that many topics to the features of known
+    users; a cold user has no history to find topics in.
     """
 
     def ranker() -> Ranker:
         return _catboost(iterations, random_state)
 
-    return _switch_reranked(data, ranker, n_retrieved, cold_users, random_state)
+    return _switch_reranked(data, ranker, n_retrieved, cold_users, random_state, n_topics=n_topics)
 
 
 def switch_bm25_xgboost(
@@ -285,8 +290,11 @@ def _switch_reranked(
     n_retrieved: int,
     cold_users: float,
     random_state: int,
+    *,
+    n_topics: int | None = None,
 ) -> Switch:
-    """The reranked switch every booster row shares: only ``ranker`` differs between them."""
+    """The reranked switch every booster row shares: they differ in ``ranker`` and, where
+    ``n_topics`` is given, in the topic features of the known users."""
     users, items, segment_table = user_table(data), item_table(data), segments(data)
     warm_features: list[tuple[str, Features]] = [
         ("user", JoinStaticFeatures("user", users)),
@@ -297,6 +305,9 @@ def _switch_reranked(
         ("ease", RecommenderScores(EASE())),
         ("segment", SegmentPopularity(segment_table)),
     ]
+    if n_topics is not None:
+        topics = TopicAffinity(n_topics, random_state=random_state)
+        warm_features.append(("topics", topics))
     cold_features: list[tuple[str, Features]] = [
         ("popularity", GeneratorScores()),
         ("segment", SegmentPopularity(segment_table)),

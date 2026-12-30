@@ -19,7 +19,7 @@ part in :class:`~sklearn.model_selection.GridSearchCV` through nested parameters
 - **features** of candidate pairs: :class:`JoinStaticFeatures`,
   :class:`JoinDynamicFeatures`, :class:`GeneratorScores`, :class:`InteractionCounts`,
   :class:`RecommenderScores`, :class:`SegmentPopularity`, :class:`ProfileAffinity`,
-  :class:`ConcatFeatures`;
+  :class:`TopicAffinity`, :class:`ConcatFeatures`;
 - **rankers** ordering candidates: :class:`PointwiseRanker`, :class:`GroupRanker`,
   :class:`BlendRanker` (which blends other rankers), :class:`AugmentedRanker` (which
   gives one ranker features the others do not see), :class:`ReciprocalRankRanker` (which
@@ -68,6 +68,7 @@ from skrecsys.compose._features import (
     ProfileAffinity,
     RecommenderScores,
     SegmentPopularity,
+    TopicAffinity,
 )
 from skrecsys.compose._fusion import ReciprocalRankFusion, ReciprocalRankRanker
 from skrecsys.compose._lists import Backfill, ItemListRecommender, ReservedSlots
@@ -100,4 +101,5 @@ __all__ = [
     "ReservedSlots",
     "SegmentPopularity",
     "Switch",
+    "TopicAffinity",
 ]

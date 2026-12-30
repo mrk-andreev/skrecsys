@@ -1,0 +1,141 @@
+{
+  "key": "da2817641c7dd3fe",
+  "unit": "reranking/movielens-1m-cold/BM25+CatBoost+topics",
+  "provenance": {
+    "source": "measured",
+    "at": "2026-12-30T18:10:41+00:00"
+  },
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "cores": 12,
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "python": "CPython 3.14.3",
+    "numpy": "2.5.3",
+    "skrecsys": "0.9.0",
+    "build": "release"
+  },
+  "inputs": {
+    "schema": 1,
+    "benchmark": "reranking",
+    "dataset": {
+      "loader": "skrecsys.datasets.fetch_movielens_1m",
+      "subset": "all",
+      "load": {},
+      "max_eval_users": null,
+      "split": {
+        "package": "skrecsys.model_selection",
+        "cls": "ColdStartSplit",
+        "params": {
+          "cold_users": 0.1,
+          "test_size": 0.2,
+          "random_state": 0
+        }
+      }
+    },
+    "settings": {
+      "k": 10,
+      "latency_repeat": 1000,
+      "budget": 10.0,
+      "warmup": {
+        "fit": 0,
+        "rank": 10
+      }
+    },
+    "model": {
+      "package": "pipelines",
+      "cls": "switch_bm25_catboost",
+      "params": {
+        "n_retrieved": 100,
+        "iterations": 300,
+        "cold_users": 0.2,
+        "n_topics": 200,
+        "random_state": 0
+      },
+      "version": "v1"
+    }
+  },
+  "payload": {
+    "quality": [
+      {
+        "Pipeline": "BM25+CatBoost+topics",
+        "users": "all",
+        "n users": "6,040",
+        "NDCG@10": "0.1959",
+        "P@10": "0.1782",
+        "R@10": "0.0775",
+        "hit rate": "0.6795",
+        "MAP": "0.1105",
+        "MRR": "0.3488",
+        "cat cov": "0.2239",
+        "mean pop": "1473.0969",
+        "novelty": "9.11"
+      },
+      {
+        "Pipeline": "BM25+CatBoost+topics",
+        "users": "warm",
+        "n users": "5,436",
+        "NDCG@10": "0.1619",
+        "P@10": "0.1444",
+        "R@10": "0.0811",
+        "hit rate": "0.6512",
+        "MAP": "0.0807",
+        "MRR": "0.3091",
+        "cat cov": "0.2239",
+        "mean pop": "1390.9710",
+        "novelty": "9.20"
+      },
+      {
+        "Pipeline": "BM25+CatBoost+topics",
+        "users": "cold",
+        "n users": "604",
+        "NDCG@10": "0.5010",
+        "P@10": "0.4829",
+        "R@10": "0.0452",
+        "hit rate": "0.9338",
+        "MAP": "0.3779",
+        "MRR": "0.7065",
+        "cat cov": "0.0096",
+        "mean pop": "2212.2300",
+        "novelty": "8.37"
+      }
+    ],
+    "latency": [
+      {
+        "Pipeline": "BM25+CatBoost+topics",
+        "users": "warm",
+        "requests": "1,000",
+        "median": "946 us",
+        "q95": "1.49 ms",
+        "q99": "1.97 ms"
+      },
+      {
+        "Pipeline": "BM25+CatBoost+topics",
+        "users": "cold",
+        "requests": "1,000",
+        "median": "410 us",
+        "q95": "419 us",
+        "q99": "428 us"
+      }
+    ],
+    "examples": [
+      {
+        "user": "2",
+        "profile": "56, M, 16",
+        "held out": "129",
+        "top": "**American Beauty (1999)**<br>Star Wars: Episode IV - A New Hope (1977)<br>**Saving Private Ryan (1998)**<br>**Star Wars: Episode V - The Empire Strikes Back (1980)**<br>**Star Wars: Episode VI - Return of the Jedi (1983)**"
+      },
+      {
+        "user": "13",
+        "profile": "45, M, 1",
+        "held out": "108",
+        "top": "American Beauty (1999)<br>**Star Wars: Episode V - The Empire Strikes Back (1980)**<br>**Star Wars: Episode IV - A New Hope (1977)**<br>**Jurassic Park (1993)**<br>**Star Wars: Episode VI - Return of the Jedi (1983)**"
+      },
+      {
+        "user": "15",
+        "profile": "25, M, 7",
+        "held out": "201",
+        "top": "**American Beauty (1999)**<br>**Star Wars: Episode V - The Empire Strikes Back (1980)**<br>**Star Wars: Episode VI - Return of the Jedi (1983)**<br>**Star Wars: Episode IV - A New Hope (1977)**<br>Terminator 2: Judgment Day (1991)"
+      }
+    ]
+  }
+}

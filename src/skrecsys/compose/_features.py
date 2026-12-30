@@ -21,7 +21,9 @@ from typing import Self, TypeAlias, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy import sparse as sp
 from sklearn.base import BaseEstimator
+from sklearn.decomposition import LatentDirichletAllocation
 from sklearn.utils.validation import check_array, check_is_fitted
 
 from skrecsys.base import (
@@ -39,8 +41,14 @@ from skrecsys.compose._named import (
     nested_params,
     set_nested_params,
 )
-from skrecsys.typing import FeatureNamer, Features, Recommender, clone_as, override
-from skrecsys.utils._param_validation import check_component, check_real
+from skrecsys.typing import (
+    FeatureNamer,
+    Features,
+    Recommender,
+    clone_as,
+    override,
+)
+from skrecsys.utils._param_validation import check_component, check_int, check_real
 from skrecsys.utils.validation import (
     check_interactions,
     check_rows,
@@ -70,6 +78,9 @@ _FEATURE_KIND = "a feature component"
 
 #: A joined table holds an identifier column and at least one feature column.
 _MIN_TABLE_COLUMNS = 2
+
+#: Pairs a :class:`TopicAffinity` gathers the topics of at a time, which bounds its memory.
+_PAIRS_PER_CHUNK = 1 << 16
 
 #: What ``transform`` returns: one row per pair, one column per feature.
 _MATRIX_NDIM = 2
@@ -938,6 +949,145 @@ class ProfileAffinity(FeaturesMixin, BaseEstimator):
         """Names of the features ``transform`` returns."""
         del input_features
         return np.asarray(["profile_share", "profile_cosine"], dtype=object)
+
+
+class TopicAffinity(FeaturesMixin, BaseEstimator):
+    """How well each pair's item matches the topics of its user's history.
+
+    Topic modeling of the interactions: every user is a document whose words are the items
+    they interacted with, and latent Dirichlet allocation [1]_ explains the documents by
+    ``n_topics`` topics, each a distribution over items. Where :class:`ProfileAffinity`
+    needs a table of attributes, the topics are learned from the interactions alone.
+    ``transform`` returns three features:
+
+    - ``topic_probability``: the probability of the item under the user's topics,
+      ``p(item | user) = sum_k p(k | user) p(item | k)``.
+    - ``topic_lift``: that probability over the item's share of all interactions, which
+      tells an item that suits the user from one that suits everybody.
+    - ``topic_cosine``: the cosine between ``p(k | user)`` and ``p(k | item)``.
+
+    Parameters
+    ----------
+    n_topics : int, default=20
+        Number of topics.
+    n_iter : int, default=20
+        Passes of variational inference over the interactions.
+    n_jobs : int, default=None
+        Processes of the inference; ``None`` means 1 and ``-1`` one per core.
+        The number changes the topics, even with ``random_state`` set, because each
+        process draws its own starting point.
+    random_state : int, RandomState instance or None, default=None
+        Seeds the topics the inference starts from.
+
+    Attributes
+    ----------
+    user_ids_ : ndarray of shape (n_users,)
+        Sorted users seen during ``fit``.
+    item_ids_ : ndarray of shape (n_items,)
+        Sorted items seen during ``fit``.
+    user_topics_ : ndarray of shape (n_users, n_topics)
+        ``p(k | user)``; rows sum to 1.
+    topic_items_ : ndarray of shape (n_topics, n_items)
+        ``p(item | k)``; rows sum to 1. The largest entries of a row describe its topic.
+    item_topics_ : ndarray of shape (n_items, n_topics)
+        ``p(k | item)``; rows sum to 1.
+
+    Notes
+    -----
+    A pair whose user or item was not seen during ``fit`` gets NaN. A repeated pair counts
+    each time; the interaction values ``y`` are not used.
+
+    The topics themselves are deliberately not features. Their order is arbitrary and
+    changes with every fit, and a :class:`~skrecsys.compose.Cascade` fits its features
+    twice: once to train the ranker and once more to serve. A ranker that learned from
+    "topic 3" would be served another topic under that name. The three features above do
+    not depend on the order.
+
+    References
+    ----------
+    .. [1] D. M. Blei, A. Y. Ng and M. I. Jordan, "Latent Dirichlet Allocation", JMLR 3,
+       2003.
+
+    Examples
+    --------
+    >>> from skrecsys.compose import TopicAffinity
+    >>> X = [["u1", "a"], ["u1", "b"], ["u2", "a"], ["u2", "b"], ["u3", "c"], ["u3", "d"]]
+    >>> topics = TopicAffinity(n_topics=2, random_state=0).fit(X)
+    >>> lift = topics.transform([["u1", "b"], ["u1", "c"], ["new", "c"]])[:, 1]
+    >>> bool(lift[0] > 1 > lift[1])
+    True
+    >>> float(lift[2])
+    nan
+    """
+
+    def __init__(
+        self,
+        n_topics: int = 20,
+        *,
+        n_iter: int = 20,
+        n_jobs: int | None = None,
+        random_state: int | np.random.RandomState | None = None,
+    ) -> None:
+        self.n_topics = n_topics
+        self.n_iter = n_iter
+        self.n_jobs = n_jobs
+        self.random_state = random_state
+
+    def fit(self, X: ArrayLike | None = None, y: ArrayLike | None = None) -> Self:
+        """Learn the topics of the interactions ``X``."""
+        n_topics = check_int(self.n_topics, "n_topics", min_value=1)
+        n_iter = check_int(self.n_iter, "n_iter", min_value=1)
+        users, items, _ = check_interactions(_untimed(_needs_interactions(self, X)), y)
+        self.user_ids_, rows = factorize(users)
+        self.item_ids_, columns = factorize(items)
+        counts = sp.csr_array(
+            (np.ones(len(rows)), (rows, columns)),
+            shape=(len(self.user_ids_), len(self.item_ids_)),
+        )
+        model = LatentDirichletAllocation(
+            n_components=n_topics,
+            max_iter=n_iter,
+            learning_method="batch",
+            n_jobs=self.n_jobs,
+            random_state=self.random_state,
+        )
+        self.user_topics_ = np.asarray(model.fit_transform(counts), dtype=np.float64)
+        weights = np.asarray(model.components_, dtype=np.float64)
+        self.topic_items_ = weights / weights.sum(axis=1, keepdims=True)
+        self.item_topics_ = (weights / weights.sum(axis=0)).T
+        self.item_share_ = np.bincount(columns, minlength=len(self.item_ids_)) / len(columns)
+        return self
+
+    @override
+    def transform(
+        self,
+        pairs: ArrayLike,
+        *,
+        scores: ArrayLike | None = None,
+        context: ArrayLike | None = None,
+    ) -> NDArray[np.floating]:
+        del scores, context
+        check_is_fitted(self)
+        ids = pair_ids(pairs)
+        users, user_known = lookup_ids(ids[:, 0], self.user_ids_, name="user")
+        items, item_known = lookup_ids(ids[:, 1], self.item_ids_, name="item")
+        known = np.flatnonzero(user_known & item_known)
+        out = np.full((len(ids), 3), np.nan)
+        for start in range(0, len(known), _PAIRS_PER_CHUNK):
+            rows = known[start : start + _PAIRS_PER_CHUNK]
+            user, item = users[rows], items[rows]
+            user_topics, item_topics = self.user_topics_[user], self.item_topics_[item]
+            probability = (user_topics * self.topic_items_[:, item].T).sum(axis=1)
+            norm = np.linalg.norm(user_topics, axis=1) * np.linalg.norm(item_topics, axis=1)
+            out[rows, 0] = probability
+            out[rows, 1] = probability / self.item_share_[item]
+            out[rows, 2] = (user_topics * item_topics).sum(axis=1) / norm
+        return out
+
+    def get_feature_names_out(self, input_features: ArrayLike | None = None) -> NDArray[np.object_]:
+        """Names of the features ``transform`` returns."""
+        del input_features
+        return np.asarray(["topic_probability", "topic_lift", "topic_cosine"], dtype=object)
 
 
 #: The ``features`` of :class:`ConcatFeatures`: all bare components or all named ones.
