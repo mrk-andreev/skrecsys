@@ -17,6 +17,9 @@ on the users a service really has: ones it knows, and ones arriving with no hist
   which is all there is to know about someone with no history. That ranker is fitted on users
   that `ColdStartSplit` holds out whole inside `Cascade.fit`, so it learns from candidates
   exactly as a cold user is served them.
+- **`BM25+CatBoost+topics`** adds `TopicAffinity` to the known users' features: 200 topics
+  learned by LDA from the interactions alone. Cold users are served as by `BM25+CatBoost`,
+  since they have no history to find topics in.
 - **`BM25+XGBoost`** and **`BM25+LightGBM`** are the same pipeline with `XGBRanker` or
   `LGBMRanker` in place of CatBoost, on exactly the same features. Both are regularized,
   with a lower learning rate and larger minimum leaves. At their defaults (300 trees at a
@@ -108,6 +111,18 @@ at least 95% of the reranked request is the second stage: featurizing 100 candid
 running the tree ensemble over them. That fits comfortably in a request budget, but a service
 ranking per request should know where its time goes.
 
+### What topics buy
+
+`BM25+CatBoost+topics` depends on how much data there is to learn topics from. On MovieLens 1M it
+is the best warm row: NDCG@10 rises from CatBoost's 0.157 to 0.162, recall@10 from 0.077 to 0.081
+and hit rate from 0.64 to 0.65. On MovieLens 100K it is slightly behind, 0.203 against 0.205. In a
+separate ablation on the same splits, averaged over several seeds with a paired bootstrap over
+users, the gain on MovieLens 1M held for each of CatBoost, XGBoost and LightGBM, and MovieLens
+100K with 50 topics showed no measurable difference for any of them.
+
+A warm request costs a little more, 0.95 ms against 0.79 ms at the median on MovieLens 1M. The
+larger price is `fit`, which learns the topics twice: once to train the ranker and once to serve.
+
 ### Reciprocal rank fusion
 
 **Fusing two recommenders gets the better of them without having to know which one it is.**
@@ -130,7 +145,7 @@ is nothing to train one on.
 
 **Fusing the three boosters by rank matches stacking them, at a quarter of the fits.** On MovieLens
 1M, `BM25+RRF boosters` and `BM25+Blend` both reach 0.192 NDCG@10 over all users. The fusion is
-slightly ahead on warm users (0.158, the best warm row) and behind on cold ones (0.497 against
+slightly ahead on warm users (0.158, the best of the rows that share the same features) and behind on cold ones (0.497 against
 0.501). MovieLens 100K agrees, within 0.001 in each segment. The blend fits every booster once per
 fold and once more for serving, twelve fits per branch, while the fusion fits each booster once.
 Neither beats CatBoost alone by a margin that matters, for the reason given above. A request costs

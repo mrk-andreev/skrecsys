@@ -342,6 +342,9 @@ def test_the_reranking_config_builds_its_pipelines():
     assert isinstance(catboost, Switch)
     assert isinstance(catboost.on_true, Cascade)
     assert isinstance(catboost.on_false, Cascade)
+    topics = reranking.build(spec.load("reranking").model("BM25+CatBoost+topics"), side)
+    assert topics.get_params()["on_true__features__topics__n_topics"] == 200
+    assert "on_false__features__topics" not in topics.get_params()
     blend = reranking.build(spec.load("reranking").model("BM25+Blend"), side)
     assert isinstance(blend, Switch)
     assert isinstance(blend.on_true, Cascade)

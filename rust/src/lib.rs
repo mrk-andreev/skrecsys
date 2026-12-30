@@ -2181,7 +2181,8 @@ const BUILD_PROFILE: &str = if cfg!(debug_assertions) {
 };
 
 #[pymodule]
-fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_core")]
+fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__build_profile__", BUILD_PROFILE)?;
     m.add_function(wrap_pyfunction!(bpr_fit, m)?)?;
     m.add_function(wrap_pyfunction!(coo_to_csr, m)?)?;

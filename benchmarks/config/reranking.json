@@ -36,6 +36,20 @@
       "comment": "The same Switch with a CatBoost ranker behind each branch: BM25 candidates for known users, most-popular candidates reranked on segment popularity for cold ones"
     },
     {
+      "name": "BM25+CatBoost+topics",
+      "package": "pipelines",
+      "cls": "switch_bm25_catboost",
+      "params": {
+        "n_retrieved": 100,
+        "iterations": 300,
+        "cold_users": 0.2,
+        "n_topics": 200,
+        "random_state": 0
+      },
+      "version": "v1",
+      "comment": "The BM25+CatBoost switch with TopicAffinity added to the features of known users: LDA topics of the interactions"
+    },
+    {
       "name": "BM25+XGBoost",
       "package": "pipelines",
       "cls": "switch_bm25_xgboost",

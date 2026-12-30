@@ -122,6 +122,7 @@ from skrecsys.compose import (
     ProfileAffinity,
     RecommenderScores,
     SegmentPopularity,
+    TopicAffinity,
 )
 from skrecsys.recommendation import ItemKNNRecommender
 
@@ -145,7 +146,18 @@ SegmentPopularity(segments, smoothing=0.0).fit(X).transform([["new", "b"]])  # -
 genres = np.array([["a", 1, 0], ["b", 1, 1], ["c", 0, 1]], dtype=object)  # column 0 the id
 ProfileAffinity(genres).fit(X).transform([["u1", "c"], ["new", "c"]])
 # -> [[0.5, 0.447], [nan, nan]]
+
+# the same question with topics learned from the interactions (LDA) instead of a table: the
+# item's probability under the user's topics, its lift over the item's popularity, and the
+# cosine of the two topic mixtures; NaN for an unseen user or item
+TopicAffinity(n_topics=2, random_state=0).fit(X).transform([["u1", "c"], ["new", "c"]])
 ```
+
+`TopicAffinity` earns its place on larger data, so validate it on yours. Added to the features of
+the reranking benchmark's cascade for known users, 200 topics raised NDCG@10 on MovieLens 1M by
+3-5% with each of CatBoost, LightGBM and XGBoost; on MovieLens 100K, 50 topics changed nothing
+measurable. Tune `n_topics`: on MovieLens 1M 10 or fewer did not help. The topics themselves are
+not features, because their order changes with every fit and a `Cascade` fits its features twice.
 
 `InteractionCounts` and `ProfileAffinity` can read a second kind of event instead of `X`:
 dislikes, skips, impressions. Pass it as `interactions`, laid out like `X`, and the feature
@@ -728,7 +740,7 @@ The parts play five roles, each a small protocol:
 | recommender | `fit`, `recommend`, `predict` | every estimator above, `Switch`, `Cascade`, `ReciprocalRankFusion`, `Backfill`, `ReservedSlots`, `ItemListRecommender` |
 | condition | `fit`, `evaluate(queries) -> bool` | `KnownUser`, `MinInteractions`, `QueryIn`; combine with `~`, `&`, `\|` |
 | candidates | plain arrays: `pairs` `(n, 2)` -- `(n, 3)` with the time under `time=True` --, generator `scores`, group sizes `groups`, and the query `context` `(n, n_context)` when `X` has context columns | produced by the generator |
-| features | `fit`, `transform(pairs, *, scores, context) -> (n, n_features)`, reading `pairs[:, 2]` as the time when there is one, and ignoring `scores` or `context` when it has no use for them | `JoinStaticFeatures`, `JoinDynamicFeatures` (a callback), `GeneratorScores`, `InteractionCounts`, `RecommenderScores`, `SegmentPopularity`, `ProfileAffinity`, `ConcatFeatures` |
+| features | `fit`, `transform(pairs, *, scores, context) -> (n, n_features)`, reading `pairs[:, 2]` as the time when there is one, and ignoring `scores` or `context` when it has no use for them | `JoinStaticFeatures`, `JoinDynamicFeatures` (a callback), `GeneratorScores`, `InteractionCounts`, `RecommenderScores`, `SegmentPopularity`, `ProfileAffinity`, `TopicAffinity`, `ConcatFeatures` |
 | ranker | `fit(F, y, *, groups)`, `predict(F, *, groups)` | `PointwiseRanker` (any classifier or regressor), `GroupRanker` (`LGBMRanker`-style), `BlendRanker` (stacks or averages rankers), `AugmentedRanker` (gives one ranker features of its own), `ReciprocalRankRanker` (fuses feature columns or rankers by rank), and from `skrecsys.integrations`: `CatBoostRanker`, `XGBRanker`, `LGBMRanker` |
 
 On top of the ranker, `Cascade(postprocess=...)` takes a plain callable, not a component:

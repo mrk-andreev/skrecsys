@@ -15,6 +15,7 @@ from skrecsys.compose import (
     ProfileAffinity,
     RecommenderScores,
     SegmentPopularity,
+    TopicAffinity,
 )
 from skrecsys.recommendation import ItemKNNRecommender, MostPopularRecommender
 
@@ -366,6 +367,7 @@ def test_segment_popularity_validates(params, match):
         SegmentPopularity(SEGMENTS),
         ProfileAffinity(GENRES),
         ProfileAffinity(GENRES, interactions=[["u1", "c"]]),
+        TopicAffinity(n_topics=2, random_state=0),
     ],
     ids=repr,
 )
@@ -383,6 +385,7 @@ def test_fitted_components_pickle_and_clone(component):
         RecommenderScores(MostPopularRecommender()),
         SegmentPopularity(SEGMENTS),
         ProfileAffinity(GENRES),
+        TopicAffinity(),
     ],
     ids=lambda c: type(c).__name__,
 )
@@ -499,6 +502,7 @@ TIMED_X = np.array(
         SegmentPopularity(np.array([["u1", "x"], ["u2", "x"], ["u3", "y"]])),
         JoinStaticFeatures("item", np.array([["a", 1.0], ["b", 2.0]], dtype=object)),
         ProfileAffinity(np.array([["a", 1.0, 0.0], ["b", 1.0, 1.0]], dtype=object)),
+        TopicAffinity(n_topics=2, random_state=0),
     ],
     ids=lambda c: type(c).__name__,
 )
@@ -591,3 +595,71 @@ def test_profile_affinity_accepts_a_dataframe_and_numeric_ids():
 def test_profile_affinity_validates(table, match):
     with pytest.raises(ValueError, match=match):
         ProfileAffinity(table).fit(X)
+
+
+#: Two groups of users with disjoint tastes, each missing one item of its own group.
+TASTES = np.array(
+    [[f"{group}{u}", f"{group}{i}"] for group in "xy" for u in range(6) for i in range(6) if u != i]
+)
+
+
+def test_topic_affinity_prefers_the_items_of_the_topics_of_the_user():
+    topics = TopicAffinity(n_topics=2, random_state=0).fit(TASTES)
+    for matrix, shape in (
+        (topics.user_topics_, (12, 2)),
+        (topics.topic_items_, (2, 12)),
+        (topics.item_topics_, (12, 2)),
+    ):
+        assert matrix.shape == shape
+        np.testing.assert_allclose(matrix.sum(axis=1), 1.0)
+    own, other = topics.transform([["x0", "x0"], ["x0", "y0"]])
+    assert (own > other).all()
+    assert own[1] > 1 > other[1]
+    assert topics.get_feature_names_out().tolist() == [
+        "topic_probability",
+        "topic_lift",
+        "topic_cosine",
+    ]
+
+
+def test_topic_affinity_matches_its_definition_across_chunks(monkeypatch):
+    topics = TopicAffinity(n_topics=3, random_state=0).fit(TASTES)
+    pairs = [[u, i] for u in topics.user_ids_ for i in topics.item_ids_]
+    probability = topics.user_topics_ @ topics.topic_items_
+    unit_users = topics.user_topics_ / np.linalg.norm(topics.user_topics_, axis=1)[:, None]
+    unit_items = topics.item_topics_ / np.linalg.norm(topics.item_topics_, axis=1)[:, None]
+    # every item is interacted with equally often, so its share is one in twelve
+    want = [probability, probability * 12, unit_users @ unit_items.T]
+    monkeypatch.setattr("skrecsys.compose._features._PAIRS_PER_CHUNK", 7)
+    np.testing.assert_allclose(
+        topics.transform(pairs), np.column_stack([values.ravel() for values in want])
+    )
+    # over all items, the probabilities of a user sum to one
+    np.testing.assert_allclose(probability.sum(axis=1), 1.0)
+
+
+def test_topic_affinity_does_not_depend_on_the_order_of_the_topics():
+    """A Cascade fits its features twice, and each fit numbers the topics its own way."""
+    topics = TopicAffinity(n_topics=3, random_state=0).fit(TASTES)
+    pairs = [["x0", "x0"], ["y1", "x3"]]
+    before = topics.transform(pairs)
+    order = [2, 0, 1]
+    topics.user_topics_ = topics.user_topics_[:, order]
+    topics.topic_items_ = topics.topic_items_[order]
+    topics.item_topics_ = topics.item_topics_[:, order]
+    np.testing.assert_allclose(topics.transform(pairs), before)
+
+
+def test_topic_affinity_is_nan_for_unseen_users_and_items_and_is_reproducible():
+    topics = TopicAffinity(n_topics=2, random_state=0)
+    pairs = [["new", "x0"], ["x0", "new"], ["x0", "x0"]]
+    out = clone(topics).fit(TASTES).transform(pairs)
+    assert np.isnan(out[:2]).all()
+    assert np.isfinite(out[2]).all()
+    np.testing.assert_array_equal(clone(topics).fit(TASTES).transform(pairs), out)
+
+
+@pytest.mark.parametrize("params", [{"n_topics": 0}, {"n_topics": 2.5}, {"n_iter": 0}])
+def test_topic_affinity_validates(params):
+    with pytest.raises(ValueError, match=next(iter(params))):
+        TopicAffinity(**params).fit(TASTES)
