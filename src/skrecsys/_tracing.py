@@ -268,7 +268,7 @@ class Tracer:
         if outer:
             self._call += 1
             self._sampled = self._sample(queries)
-            if self._sampled is not None and not len(self._sampled):
+            if self._sampled is not None and len(self._sampled) == 0:
                 self._muted = True
                 try:
                     return method(estimator, *args, **kwargs)
@@ -370,7 +370,7 @@ class Tracer:
         self, pairs: NDArray[np.generic], groups: NDArray[np.int64]
     ) -> tuple[NDArray[np.bool_] | None, NDArray[np.int64]]:
         """Which rows of a grouped array are recorded, and the groups that remain."""
-        if self._sampled is None or not len(groups):
+        if self._sampled is None or len(groups) == 0:
             return None, groups
         starts = np.cumsum(groups) - groups
         kept = lookup_ids(pairs[starts, 0], self._sampled, name="query")[1]

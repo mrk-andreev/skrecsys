@@ -68,6 +68,7 @@ def test_a_model_without_a_vector_space_does_not_offer_an_index():
     # refuses one earlier and more plainly than any message could.
     rng = np.random.default_rng(0)
     with pytest.raises(TypeError, match="unexpected keyword argument 'index'"):
+        # pylint: disable-next=unexpected-keyword-arg
         MostPopularRecommender(index="hnsw").fit(_small(rng))  # ty: ignore[unknown-argument]
 
 

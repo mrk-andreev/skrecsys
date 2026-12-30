@@ -386,7 +386,7 @@ def _consume(pieces: list[NDArray[np.generic]]) -> NDArray[np.generic]:
 def _append_block(chunks: dict[str, list[NDArray[np.generic]]], block: bytes) -> None:
     """Split one block of whole lines into its four fields."""
     rest = np.array(block.splitlines())
-    if not len(rest):
+    if len(rest) == 0:
         return
     fields = {}
     for name in list(_FIELDS)[:-1]:

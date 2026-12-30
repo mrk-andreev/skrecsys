@@ -97,7 +97,7 @@ def test_the_ranker_learns_only_from_held_out_interactions():
     # The last of every user's five rows is held out from the first fit, and only it.
     assert len(first) == len(X) - N_USERS
     np.testing.assert_array_equal(final, X)
-    held = {tuple(row) for row in X.reshape(N_USERS, 5, 2)[:, -1]}
+    held = {tuple(row) for row in X.reshape((N_USERS, 5, 2))[:, -1]}
     assert not held & {tuple(row) for row in first}
 
     ranker = cascade.ranker_

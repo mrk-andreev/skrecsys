@@ -40,6 +40,7 @@ class _MeanAggregator(nn.Module):
     def forward(
         self, history: torch.Tensor, mask: torch.Tensor, user: torch.Tensor
     ) -> torch.Tensor:
+        del user
         weights = mask.to(history.dtype)
         total = weights.sum(dim=1, keepdim=True).clamp(min=1.0)
         return (history * weights.unsqueeze(-1)).sum(dim=1) / total
@@ -57,6 +58,7 @@ class _SelfAttentionAggregator(nn.Module):
     def forward(
         self, history: torch.Tensor, mask: torch.Tensor, user: torch.Tensor
     ) -> torch.Tensor:
+        del user
         scores = self.score(torch.tanh(self.hidden(history))).squeeze(-1)
         return (_masked_softmax(scores, mask).unsqueeze(-1) * history).sum(dim=1)
 

@@ -187,7 +187,7 @@ def test_numpy_queries_are_looked_up_and_shown_as_python_values():
     with trace() as t:
         rec.recommend(queries, n_recommendations=1)
     found = t[queries[0]]
-    assert type(found.query) is int
+    assert type(found.query) is int  # pylint: disable=unidiomatic-typecheck
     assert str(found).startswith("query 3, call 0")
 
 

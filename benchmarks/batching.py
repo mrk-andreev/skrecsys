@@ -36,7 +36,7 @@ import contextlib
 import dataclasses
 import json
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 import time
 import urllib.request
@@ -146,7 +146,7 @@ async def serve(args: argparse.Namespace) -> None:
 
 
 def fetch(url: str) -> dict[str, int]:
-    with urllib.request.urlopen(url, timeout=5) as response:
+    with urllib.request.urlopen(url, timeout=5) as response:  # nosec B310
         return cast("dict[str, int]", json.loads(response.read()))
 
 
@@ -163,7 +163,7 @@ def running_service(args: argparse.Namespace, mode: str) -> Iterator[tuple[str, 
         str(args.port),
         *(f"--{name.replace('_', '-')}={getattr(args, name)}" for name in SERVE_OPTIONS),
     ]
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)  # nosec B603
     try:
         if process.stdout is None:
             raise RuntimeError("the service has no output to read")
@@ -199,7 +199,7 @@ class Row:
 
 
 def loadgen(url: str, users: int, rps: float, args: argparse.Namespace) -> dict[str, object]:
-    done = subprocess.run(
+    done = subprocess.run(  # nosec B603
         [
             str(LOADGEN / "target" / "release" / "loadgen"),
             f"--url={url}/recs/{{user}}",
@@ -291,11 +291,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         with contextlib.suppress(KeyboardInterrupt):
             asyncio.run(serve(args))
         return 0
-    if shutil.which("cargo") is None:
+    cargo = shutil.which("cargo")
+    if cargo is None:
         print("cargo is needed to build the load generator", file=sys.stderr)
         return 2
-    subprocess.run(
-        ["cargo", "build", "--release", "--manifest-path", str(LOADGEN / "Cargo.toml")],
+    subprocess.run(  # nosec B603
+        [cargo, "build", "--release", "--manifest-path", str(LOADGEN / "Cargo.toml")],
         check=True,
     )
     rows = measure(args)

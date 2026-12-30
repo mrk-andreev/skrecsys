@@ -293,7 +293,7 @@ class _Mamba4RecModule(TorchRecommenderModule):
         seeded_normal_(self.item_embedding.weight, generator, _INIT_STD)
         with torch.no_grad():
             self.item_embedding.weight[PAD].zero_()
-        for layer in cast("Iterable[_Mamba4RecLayer]", self.layers):
+        for layer in cast(Iterable[_Mamba4RecLayer], self.layers):
             layer.reset_parameters(generator)
 
     def encode(self, sequences: torch.Tensor) -> torch.Tensor:
@@ -309,7 +309,7 @@ class _Mamba4RecModule(TorchRecommenderModule):
         embedded = cast("torch.Tensor", self.item_embedding(sequences))
         x = seeded_dropout(embedded, self.dropout, self.generator, training=self.training)
         x = cast("torch.Tensor", self.norm(x)) * valid
-        for layer in cast("Iterable[_Mamba4RecLayer]", self.layers):
+        for layer in cast(Iterable[_Mamba4RecLayer], self.layers):
             x = cast("torch.Tensor", layer(x, self.generator)) * valid
         return x
 

@@ -63,12 +63,14 @@ class _TagsMixin:
 
     Empty at runtime: ``super().__sklearn_tags__()`` in a mixin reaches whatever comes
     next in the estimator's MRO, which is ``BaseEstimator``. The declaration only tells
-    the type checker that something there answers the call.
+    the type checker that something there answers the call. Its body raises rather than
+    being ``...`` because Pylint reads the latter as a method returning None.
     """
 
     if TYPE_CHECKING:
 
-        def __sklearn_tags__(self) -> Tags: ...
+        def __sklearn_tags__(self) -> Tags:
+            raise NotImplementedError
 
 
 class RecommenderMixin(_TagsMixin):
@@ -94,7 +96,8 @@ class RecommenderMixin(_TagsMixin):
         # here, on a base that comes after the estimator's own class in its MRO, it never
         # stands in front of the real ``fit`` -- which a declaration on a mixin listed
         # first would, and IDEs then resolve ``Self`` against the mixin.
-        def fit(self, X: ArrayLike, y: ArrayLike | None = None) -> Self: ...
+        def fit(self, X: ArrayLike, y: ArrayLike | None = None) -> Self:
+            raise NotImplementedError
 
     @override
     def __sklearn_tags__(self) -> Tags:

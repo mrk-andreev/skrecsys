@@ -261,7 +261,7 @@ class ReciprocalRankFusion(RecommenderMixin, NamedComponentsEstimator[Recommende
         tracer = active_tracer()
         for (name, recommender), weight in zip(self.recommenders_, weights, strict=True):
             served = self._served(recommender, queries)
-            if not len(served):
+            if len(served) == 0:
                 continue
             pairs, _, groups, kept = retrieve(
                 recommender,
@@ -363,7 +363,7 @@ class ReciprocalRankFusion(RecommenderMixin, NamedComponentsEstimator[Recommende
         counts = np.zeros(len(queries), dtype=np.int64)
         for _, recommender in self.recommenders_:
             served = self._served(recommender, queries)
-            if not len(served):
+            if len(served) == 0:
                 continue
             eligible = recommender._count_eligible(
                 queries[served],

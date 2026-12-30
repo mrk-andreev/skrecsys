@@ -8,3 +8,13 @@ engines:
     exclude_paths:
       # assert and the pickle round trip are idiomatic in tests (ruff ignores S101/S301 there too).
       - tests/**
+      # A notebook loads the pickle it has just dumped (ruff ignores S301 there too).
+      - notebooks/**
+  # marimo's file format is what these flag in a notebook: a cell displays its last expression,
+  # ends with `return`, and imports marimo again. ruff and `marimo check` lint the notebooks.
+  prospector:
+    exclude_paths:
+      - notebooks/**
+  pylintpython3:
+    exclude_paths:
+      - notebooks/**
